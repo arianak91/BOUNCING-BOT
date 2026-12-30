@@ -1,213 +1,125 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090914">
-<title>BOUNCING BOT</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080812"><title>BOUNCING BOT</title>
 <style>
-:root{--bg:#090914;--panel:#151526;--purple:#a276ff;--cyan:#52e5ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
-header{padding:18px;border-bottom:1px solid #29283d;display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;letter-spacing:2px;font-size:20px}.logo span{color:var(--purple)}.status{font-size:11px;color:#69e8ad}
-main{max-width:1000px;margin:auto;padding:16px}h1{font-size:26px;margin:8px 0}.sub{color:#9999b0;font-size:13px;margin-bottom:18px}
-.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:var(--panel);border:1px solid #29283d;border-radius:17px;padding:15px}
-.preview{display:flex;justify-content:center;background:#05050c;border-radius:12px;overflow:hidden}
-canvas{display:block;width:100%;max-width:330px;height:auto;aspect-ratio:9/16}
-label{display:block;color:#b8b8cc;font-size:12px;margin:14px 0 7px}
-select,button{width:100%;padding:13px;border-radius:10px;border:1px solid #38364e;background:#202035;color:#fff;font-size:14px}
-button{font-weight:bold;cursor:pointer}button:disabled{opacity:.45}.primary{background:linear-gradient(110deg,#8051ef,#b06cff);border:0;margin-top:16px}
-.record{background:linear-gradient(110deg,#e83d77,#ff6d57);border:0;margin-top:9px}.secondary{margin-top:9px}.stop{margin-top:9px}
-.sound{display:flex;align-items:center;gap:8px;margin-top:14px}.sound label{margin:0}.sound input{accent-color:var(--purple)}
-.info{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}.stat{background:#202035;padding:12px;border-radius:10px}.stat strong{display:block;color:var(--cyan);font-size:19px}.stat small{color:#9999b2}
-#recordStatus{font-size:12px;line-height:1.5;color:#ff8aa7;min-height:22px;margin-top:10px}#recordStatus a{color:#71e8ff}
-.note{font-size:11px;line-height:1.5;color:#88889f;margin-top:13px}
-@media(max-width:650px){.layout{grid-template-columns:1fr}main{padding:12px}.preview canvas{max-width:290px}}
-</style>
-</head>
+*{box-sizing:border-box}body{margin:0;background:#080812;color:#f7f5ff;font-family:system-ui,Arial,sans-serif}
+header{padding:16px 18px;border-bottom:1px solid #29243d;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;letter-spacing:2px}.logo span{color:#a779ff}.live{font-size:11px;color:#6ce8b1}
+main{max-width:960px;margin:auto;padding:15px}h1{font-size:24px;margin:8px 0 4px}.muted{color:#9692aa;font-size:13px;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.85fr);gap:15px}
+.panel{background:#141323;border:1px solid #2d2941;border-radius:17px;padding:14px}
+.stage{background:#03030a;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
+canvas{display:block;width:100%;max-width:360px;height:auto;aspect-ratio:9/16}
+label{display:block;font-size:12px;color:#b9b4ca;margin:13px 0 6px}
+select,button{width:100%;border-radius:10px;padding:12px;background:#211e34;color:white;border:1px solid #39334f;font-size:14px}
+button{font-weight:750;cursor:pointer}.primary{background:linear-gradient(110deg,#7548df,#b16bff);border:0;margin-top:15px}
+.rec{background:linear-gradient(110deg,#d83270,#ff665b);border:0;margin-top:9px}.secondary{margin-top:9px}.sound{display:flex;align-items:center;gap:8px;margin-top:12px}.sound label{margin:0}.sound input{accent-color:#a779ff}
+#status{font-size:12px;color:#a9a4bb;line-height:1.5;min-height:22px;margin-top:12px}.note{font-size:11px;color:#817c95;line-height:1.5;margin-top:12px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:11px}.panel{padding:12px}}
+</style></head>
 <body>
-<header><div class="logo">BOUNCING <span>BOT</span></div><div class="status">● MOTOR ACTIVO</div></header>
-<main>
-<h1>Centro de simulaciones</h1><div class="sub">Crea Shorts verticales con carreras, escapes, supervivencia y música de rebotes.</div>
-<div class="layout">
+<header><div class="logo">BOUNCING <span>BOT</span></div><div class="live">● MOTOR FÍSICO 2D</div></header>
+<main><h1>Simulador de bolas</h1><div class="muted">Colisiones, gravedad, elasticidad y obstáculos físicos.</div>
+<div class="grid">
+<section class="panel"><div class="stage"><canvas id="view" width="360" height="640"></canvas></div></section>
 <section class="panel">
-<h3>Vista previa 9:16</h3><div class="preview"><canvas id="scene" width="360" height="640"></canvas></div>
-<div class="info"><div class="stat"><strong id="ballCount">5</strong><small>Pelotas</small></div><div class="stat"><strong id="modeName">CARRERA</strong><small>Modo</small></div></div>
-</section>
-<section class="panel">
-<h3>Generador de Shorts</h3>
-<label for="mode">Tipo de simulación</label>
-<select id="mode">
-<option value="race">Carrera de canicas</option>
-<option value="escape">Escape de anillos</option>
-<option value="survival">Supervivencia</option>
-<option value="music">Bolas musicales</option>
+<label for="mode">Modo</label><select id="mode">
+<option value="race">Carrera de canicas</option><option value="escape">Escape de anillos</option><option value="survival">Supervivencia</option><option value="music">Camino musical</option>
 </select>
-<label for="count">Cantidad de bolas</label><select id="count"><option>3</option><option selected>5</option><option>8</option><option>12</option></select>
-<label for="speed">Velocidad</label><select id="speed"><option value="0.8">Normal</option><option value="1.2" selected>Rápida</option><option value="1.7">Muy rápida</option></select>
-<label for="duration">Duración</label><select id="duration"><option value="15">15 segundos</option><option value="30" selected>30 segundos</option><option value="60">60 segundos</option></select>
-<div class="sound"><input id="sound" type="checkbox" checked><label for="sound">Sonidos sincronizados</label></div>
-<button class="primary" id="generate">✦ NUEVO DESAFÍO</button>
-<button class="secondary" id="soundTest">♫ PROBAR SONIDO</button>
-<button class="record" id="record">● GRABAR SHORT</button>
-<button class="stop" id="stop" disabled>■ DETENER GRABACIÓN</button>
-<div id="recordStatus">Selecciona un modo y graba. Mantén esta página abierta y visible durante la grabación.</div>
-<div class="note">La grabación usa el formato que admita Safari (MP4 si está disponible). El archivo se prepara al finalizar; no cambies de aplicación ni bloquees el iPhone durante la captura.</div>
+<label for="count">Número de bolas</label><select id="count"><option>1</option><option>3</option><option selected>5</option><option>8</option><option>12</option></select>
+<label for="power">Energía de rebote</label><select id="power"><option value=".72">Suave</option><option value=".9" selected>Elástica</option><option value=".98">Muy elástica</option></select>
+<label for="duration">Duración del video</label><select id="duration"><option value="15">15 segundos</option><option value="30" selected>30 segundos</option><option value="60">60 segundos</option></select>
+<div class="sound"><input id="sound" type="checkbox" checked><label for="sound">Sonido en los impactos</label></div>
+<button class="primary" id="reset">NUEVA SIMULACIÓN</button>
+<button class="secondary" id="test">PROBAR SONIDO</button>
+<button class="rec" id="record">● GRABAR VIDEO</button>
+<button id="stop" disabled style="margin-top:8px">DETENER</button>
+<div id="status">El motor físico calcula los choques entre cuerpos. Mantén Safari abierto al grabar.</div>
+<div class="note">La grabación conserva el formato compatible con tu navegador. No cierres esta página ni bloquees el teléfono mientras graba.</div>
 </section></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
 <script>
 "use strict";
-const canvas=document.getElementById("scene"),ctx=canvas.getContext("2d");
-const $=id=>document.getElementById(id);
-let balls=[],mode="race",hue=260,lastFrame=0,lastBeep=0,audio=null,audioOut=null;
-let raf=0,recorder=null,stream=null,chunks=[],recordStart=0,recordLimit=30,recordTick=0,wake=null;
-const W=360,H=640;
-function initAudio(){if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();audioOut=audio.createMediaStreamDestination()}if(audio.state==="suspended")audio.resume().catch(()=>{});}
-function tone(freq=300,dur=.07,wave="sine"){
- if(!$("sound").checked||!audio)return;
- try{const o=audio.createOscillator(),g=audio.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);g.connect(audioOut);o.start();o.stop(audio.currentTime+dur)}catch(e){}
+(()=>{
+const $=id=>document.getElementById(id),canvas=$("view"),ctx=canvas.getContext("2d"),W=360,H=640;
+if(!window.Matter){$("status").textContent="No se pudo cargar el motor físico. Comprueba tu conexión y recarga.";return}
+const {Engine,World,Bodies,Body,Events,Composite}=Matter;
+let engine,balls=[],obstacles=[],ringParts=[],particles=[],mode="race",audio=null,audioBus=null,recorder=null,media=null,chunks=[],recordStart=0,recordTimer=0,wake=null,lastDraw=0,elapsed=0;
+const colors=["#ff5c78","#ffd35c","#50e7ff","#a879ff","#68f58b","#ff8bd4","#6f9cff","#ff985b","#b6f05b","#59ffd0","#f17aff","#e5ecff"];
+function audioInit(){if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();audioBus=audio.createMediaStreamDestination()}if(audio.state==="suspended")audio.resume().catch(()=>{})}
+function beep(velocity=1){if(!$("sound").checked||!audio)return;const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type=mode==="music"?"sine":"triangle";osc.frequency.value=mode==="music"?[261.63,293.66,329.63,392,440,523.25][Math.floor(Math.random()*6)]:170+Math.min(velocity,8)*55;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(Math.min(.11,.025+velocity*.008),now+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+.16);osc.connect(gain);gain.connect(audio.destination);gain.connect(audioBus);osc.start(now);osc.stop(now+.17)}
+function resetWorld(){
+ mode=$("mode").value;engine=Engine.create({enableSleeping:false});engine.gravity.x=0;engine.gravity.y=mode==="race"||mode==="music"?.9:mode==="survival"?.25:.04;
+ engine.positionIterations=8;engine.velocityIterations=6;engine.constraintIterations=3;
+ balls=[];obstacles=[];ringParts=[];particles=[];elapsed=0;
+ const wall={isStatic:true,restitution:.85,friction:.02,render:{visible:false}};
+ if(mode!=="escape"){
+  World.add(engine.world,[Bodies.rectangle(-9,H/2,18,H*2,wall),Bodies.rectangle(W+9,H/2,18,H*2,wall)]);
+  if(mode==="race"){World.add(engine.world,[Bodies.rectangle(W/2,-18,W,36,wall),Bodies.rectangle(W/2,H+18,W,36,wall)]);makeRace()}
+  if(mode==="survival"){World.add(engine.world,[Bodies.rectangle(W/2,-18,W,36,wall),Bodies.rectangle(W/2,H+18,W,36,wall)]);makeSurvival()}
+  if(mode==="music"){World.add(engine.world,[Bodies.rectangle(W/2,-18,W,36,wall),Bodies.rectangle(W/2,H+18,W,36,wall)]);makeMusic()}
+ }else makeRings();
+ if(mode==="race")spawnBalls(+$("count").value,"race");
+ if(mode==="escape")spawnBalls(+$("count").value,"escape");
+ if(mode==="survival")spawnBalls(+$("count").value,"survival");
+ if(mode==="music")spawnBalls(+$("count").value,"music");
+ Events.on(engine,"collisionStart",e=>{for(const pair of e.pairs){const a=pair.bodyA,b=pair.bodyB;const v=Math.hypot((a.velocity?.x||0)-(b.velocity?.x||0),(a.velocity?.y||0)-(b.velocity?.y||0));beep(v);const p=pair.collision?.supports?.[0];if(p)burst(p.x,p.y,a.render?.fillStyle||"#a879ff",Math.min(10,3+Math.floor(v)))}});
 }
-function makeBalls(){
- mode=$("mode").value;hue=Math.random()*360;const n=+$("count").value,s=+$("speed").value;balls=[];
- for(let i=0;i<n;i++){
-  const lane=W/n, r=9+Math.random()*3;
-  let x,y,vx,vy;
-  if(mode==="race"){x=lane*(i+.5);y=75+Math.random()*35;vx=(Math.random()-.5)*.25;vy=(.35+Math.random()*.35)*s}
-  else if(mode==="escape"){const a=(Math.PI*2*i/n)+Math.random()*.25;const rr=12+Math.random()*18;x=180+Math.cos(a)*rr;y=320+Math.sin(a)*rr;vx=Math.cos(a)*(.8+Math.random()*.35)*s;vy=Math.sin(a)*(.8+Math.random()*.35)*s}
-  else {x=55+Math.random()*250;y=90+Math.random()*420;vx=(Math.random()-.5)*2.2*s;vy=(Math.random()-.5)*1.8*s}
-  balls.push({x,y,vx,vy,r,color:`hsl(${(hue+i*43)%360},95%,65%)`,alive:true,score:0,phase:Math.random()*6.28,flash:0});
- }
- $("ballCount").textContent=n;$("modeName").textContent=$("mode").selectedOptions[0].text.toUpperCase();
+function ball(x,y,color,r=9){const b=Bodies.circle(x,y,r,{restitution:+$("power").value,friction:.015,frictionStatic:.02,frictionAir:.001,density:.001,slop:.01,render:{fillStyle:color,strokeStyle:"#ffffff",lineWidth:1}});b.plugin={ball:true,color,r};balls.push(b);World.add(engine.world,b);return b}
+function spawnBalls(n,kind){for(let i=0;i<n;i++){let x,y,vx,vy;if(kind==="escape"){const a=(Math.PI*2*i/Math.max(1,n))+(Math.random()-.5)*.18;x=180+Math.cos(a)*7;y=320+Math.sin(a)*7;vx=Math.cos(a)*(2.2+Math.random()*.8);vy=Math.sin(a)*(2.2+Math.random()*.8)}else{x=kind==="race"?35+(i+.5)*290/n:45+Math.random()*270;y=kind==="race"?75+Math.random()*35:90+Math.random()*90;vx=(Math.random()-.5)*3;vy=kind==="race"?1.8+Math.random()*1.5:Math.random()*2}let b=ball(x,y,colors[i%colors.length],8+Math.random()*4);Body.setVelocity(b,{x:vx,y:vy})}}
+function staticPeg(x,y,r=6){let b=Bodies.circle(x,y,r,{isStatic:true,restitution:.92,friction:.01,render:{fillStyle:"#6f668d"}});obstacles.push(b);World.add(engine.world,b)}
+function makeRace(){
+ for(let row=0;row<8;row++){let y=165+row*51;for(let col=0;col<5;col++){let x=36+col*72+(row%2?36:0);if(x<340)staticPeg(x,y,5)}}
+ for(let i=0;i<4;i++){let x=45+i*90;World.add(engine.world,Bodies.rectangle(x,590,5,80,{isStatic:true,angle:(i%2?-.22:.22),restitution:.8,render:{fillStyle:"#71628e"}}))}
 }
-function drawBackground(t){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`hsl(${(hue+210)%360},42%,12%)`);g.addColorStop(1,"#05050d");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(180,150,255,.08)";for(let y=0;y<H;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
-function drawArena(t){
- ctx.save();
- if(mode==="race"){
-  const n=balls.length,lane=W/n;
-  ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=2;
-  for(let i=1;i<n;i++){ctx.beginPath();ctx.moveTo(i*lane,65);ctx.lineTo(i*lane,H-24);ctx.stroke()}
-  ctx.strokeStyle="#62e8ff";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,H-28);ctx.lineTo(W,H-28);ctx.stroke();
-  ctx.fillStyle="rgba(82,229,255,.14)";ctx.fillRect(0,H-28,W,28);
-  for(let row=0;row<5;row++)for(let i=0;i<n;i++){let x=i*lane+lane*.5+(row%2?lane*.18:-lane*.18),y=175+row*82;if(x>10&&x<W-10){ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.25)";ctx.fill()}}
- }
- if(mode==="escape"){
-  const rings=[65,105,145,180];
-  rings.forEach((r,i)=>{const a=t*.00035*(i%2? -1:1)+i*.8,gap=.62;ctx.beginPath();ctx.arc(180,320,r,a+gap/2,a+Math.PI*2-gap/2);ctx.strokeStyle=`hsl(${(hue+i*42)%360},85%,62%)`;ctx.lineWidth=5;ctx.lineCap="round";ctx.stroke()});
-  ctx.beginPath();ctx.arc(180,320,15,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.08)";ctx.fill();
- }
- if(mode==="survival"){
-  for(let i=0;i<5;i++){let x=42+i*69+Math.sin(t*.0007+i)*22,y=220+Math.cos(t*.0008+i*1.4)*130;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle="#ff557e";ctx.shadowColor="#ff557e";ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0}
- }
- if(mode==="music"){
-  ctx.strokeStyle="rgba(82,229,255,.23)";ctx.lineWidth=2;
-  for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(15,145+i*95);ctx.lineTo(W-15,145+i*95);ctx.stroke()}
- }
- ctx.restore();
+function makeSurvival(){
+ for(let i=0;i<7;i++)staticPeg(45+(i%4)*88,180+Math.floor(i/4)*150,13);
+ for(let i=0;i<3;i++){let bar=Bodies.rectangle(180,280+i*115,170,8,{isStatic:true,restitution:.95,friction:.01,render:{fillStyle:"#a879ff"}});Body.setAngle(bar,(i-1)*.22);obstacles.push(bar);World.add(engine.world,bar)}
 }
-function drawBall(b){let gr=ctx.createRadialGradient(b.x-b.r*.3,b.y-b.r*.4,1,b.x,b.y,b.r*1.5);gr.addColorStop(0,"#fff");gr.addColorStop(.3,b.color);gr.addColorStop(1,"#27143f");ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle=gr;ctx.shadowColor=b.color;ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0}
-function resolveBallCollisions(ts){
- for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
-  const a=balls[i],b=balls[j];if(!a.alive||!b.alive)continue;
-  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=a.r+b.r;
-  if(d<min&&d>0){
-   const nx=dx/d,ny=dy/d,overlap=min-d;
-   a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;
-   const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-   if(rel<0){const impulse=-(1+.88)*rel/2;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;hit(a,ts)}
-  }
- }
+function makeMusic(){
+ for(let row=0;row<9;row++){let y=145+row*52;for(let col=0;col<4;col++){let x=52+col*86+(row%2?25:0);if(x<340)staticPeg(x,y,6)}}
 }
-function ringPhysics(b,ts){
- const rings=[65,105,145,180],cx=180,cy=320;
- for(let i=0;i<rings.length;i++){
-  const dx=b.x-cx,dy=b.y-cy,d=Math.hypot(dx,dy)||1,r=rings[i],angle=Math.atan2(dy,dx);
-  const gapAngle=ts*.00035*(i%2?-1:1)+i*.8;
-  const diff=Math.atan2(Math.sin(angle-gapAngle),Math.cos(angle-gapAngle));
-  const inGap=Math.abs(diff)<.31;
-  if(!inGap&&Math.abs(d-r)<b.r+2){
-   const nx=dx/d,ny=dy/d,side=d>r?1:-1;
-   b.x=cx+nx*(r+side*(b.r+2));b.y=cy+ny*(r+side*(b.r+2));
-   const vn=b.vx*nx+b.vy*ny;
-   if((side>0&&vn<0)||(side<0&&vn>0)){b.vx-=(1.72*vn)*nx;b.vy-=(1.72*vn)*ny;hit(b,ts)}
-  }
- }
+function makeRings(){
+ engine.gravity.y=.025;
+ const ringR=[58,100,142,184],segments=52;
+ ringR.forEach((r,ri)=>{for(let i=0;i<segments;i++){let body=Bodies.rectangle(0,0,Math.max(8,2*Math.PI*r/segments+3),8,{isStatic:true,restitution:+$("power").value,friction:.005,render:{fillStyle:["#ff6b76","#ffd65e","#9be85c","#4de1a1"][ri]}});body.plugin={ring:true,r,base:i*2*Math.PI/segments,ri};ringParts.push(body);World.add(engine.world,body)}})
 }
-function step(ts){
- raf=requestAnimationFrame(step);if(!lastFrame)lastFrame=ts;
- let dt=Math.min((ts-lastFrame)/16.667,1.5);lastFrame=ts;
- drawBackground(ts);drawArena(ts);
- const speed=+$("speed").value;
- for(const b of balls){
-  if(!b.alive)continue;
-  if(mode==="race"){b.vy+=.095*dt*speed;b.vx*=.998}
-  else if(mode==="escape"){
-   const dx=b.x-180,dy=b.y-320,d=Math.hypot(dx,dy)||1;
-   b.vx+=(dx/d)*.035*dt*speed;b.vy+=(dy/d)*.035*dt*speed;
-   ringPhysics(b,ts);
-  }else if(mode==="survival"){
-   b.vx+=Math.sin(ts*.001+b.phase)*.012*dt;b.vy+=.035*dt*speed;
-  }else{
-   b.vy+=.12*dt*speed;b.vx*=.999;
-  }
-  b.x+=b.vx*dt;b.y+=b.vy*dt;
-  if(mode==="race"){
-   const lane=W/balls.length,left=lane*(balls.indexOf(b)) + b.r,right=lane*(balls.indexOf(b)+1)-b.r;
-   if(b.x<left){b.x=left;b.vx=Math.abs(b.vx)*.8;hit(b,ts)}
-   if(b.x>right){b.x=right;b.vx=-Math.abs(b.vx)*.8;hit(b,ts)}
-   if(b.y>H-32){b.y=78;b.vy=.4+Math.random()*.3;b.x=lane*(balls.indexOf(b)+.5);b.score++;tone(760,.12,"triangle")}
-   if(b.y<55){b.y=55;b.vy=Math.abs(b.vy)}
-  }else{
-   if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)*.86;hit(b,ts)}
-   if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)*.86;hit(b,ts)}
-   if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy)*.86;hit(b,ts)}
-   if(b.y>H-b.r){b.y=H-b.r;b.vy=-Math.abs(b.vy)*.86;hit(b,ts)}
-  }
-  const vmax=mode==="race"?7:8,vel=Math.hypot(b.vx,b.vy);
-  if(vel>vmax){b.vx*=vmax/vel;b.vy*=vmax/vel}
-  drawBall(b);
- }
- resolveBallCollisions(ts);
- if(mode==="survival"){
-  // Los obstáculos empujan las bolas físicamente en vez de hacerlas desaparecer al azar.
-  for(const b of balls)if(b.alive)for(let i=0;i<5;i++){
-   const ox=42+i*69+Math.sin(ts*.0007+i)*22,oy=220+Math.cos(ts*.0008+i*1.4)*130,dx=b.x-ox,dy=b.y-oy,d=Math.hypot(dx,dy)||1,min=b.r+10;
-   if(d<min){const nx=dx/d,ny=dy/d;b.x=ox+nx*min;b.y=oy+ny*min;const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.8*vn*nx;b.vy-=1.8*vn*ny;hit(b,ts)}}
-  }
- }
+function updateRings(t){const gapWidth=.5;for(const p of ringParts){let a=p.plugin.base+t*(p.plugin.ri%2?-.00028:.00022)+p.plugin.ri*.37;let gapAngle=t*.00036*(p.plugin.ri%2?1:-1)+p.plugin.ri*.65;let diff=Math.atan2(Math.sin(a-gapAngle),Math.cos(a-gapAngle));if(Math.abs(diff)<gapWidth/2){Body.setPosition(p,{x:-1000,y:-1000});continue}let r=p.plugin.r,x=180+Math.cos(a)*r,y=320+Math.sin(a)*r;Body.setPosition(p,{x,y});Body.setAngle(p,a+Math.PI/2)}}
+function burst(x,y,color,n){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=1+Math.random()*3;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,color})}}
+function draw(){
+ ctx.fillStyle="#070812";ctx.fillRect(0,0,W,H);
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#111b2b");g.addColorStop(1,"#070812");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(mode==="escape"){for(const p of ringParts){if(p.position.x<0)continue;const r=p.plugin.r;ctx.save();ctx.translate(p.position.x,p.position.y);ctx.rotate(p.angle);ctx.fillStyle=p.render.fillStyle||"#aaa";ctx.shadowColor=p.render.fillStyle;ctx.shadowBlur=7;ctx.fillRect(-r*Math.PI/52-1,-4,2*r*Math.PI/52+2,8);ctx.restore()}}
+ else {for(const o of obstacles){if(!o.position||o.position.x<0)continue;ctx.save();ctx.fillStyle=o.render.fillStyle||"#888";ctx.shadowColor=o.render.fillStyle||"#888";ctx.shadowBlur=9;if(o.circleRadius){ctx.beginPath();ctx.arc(o.position.x,o.position.y,o.circleRadius,0,Math.PI*2);ctx.fill()}else{ctx.beginPath();o.vertices.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fill()}ctx.restore()}}
+ for(const b of balls){if(!b.position)continue;const r=b.plugin.r,c=b.plugin.color;let grad=ctx.createRadialGradient(b.position.x-r*.35,b.position.y-r*.4,1,b.position.x,b.position.y,r*1.6);grad.addColorStop(0,"#fff");grad.addColorStop(.25,c);grad.addColorStop(1,"#171426");ctx.beginPath();ctx.arc(b.position.x,b.position.y,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor=c;ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0}
+ for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.035;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);ctx.globalAlpha=1;if(p.life<=0)particles.splice(i,1)}
 }
-function hit(b,ts){if(ts-lastBeep>95){lastBeep=ts;if(mode==="music")tone(220+Math.random()*660,.09,"sine");else tone(180+Math.random()*420,.045,"triangle")}}
-function regenerate(){makeBalls();lastFrame=0}
-function setStatus(s){$("recordStatus").textContent=s}
-function cleanup(){clearInterval(recordTick);recordTick=0;if(wake){wake.release().catch(()=>{});wake=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("record").disabled=false;$("stop").disabled=true}
-function stopRecording(){if(recorder&&recorder.state!=="inactive"){ $("stop").disabled=true;setStatus("Finalizando video…");recorder.stop()}}
+function loop(t){requestAnimationFrame(loop);const dt=lastDraw?Math.min(t-lastDraw,34):16.666;lastDraw=t;elapsed+=dt;if(mode==="escape")updateRings(t);Engine.update(engine,16.666);draw()}
+function status(s){$("status").textContent=s}
+function stop(){if(recorder&&recorder.state!=="inactive")recorder.stop()}
+function cleanup(){clearInterval(recordTimer);recordTimer=0;if(wake){wake.release().catch(()=>{});wake=null}if(media){media.getTracks().forEach(t=>t.stop());media=null}$("record").disabled=false;$("stop").disabled=true}
 async function startRecording(){
- try{
-  initAudio();await audio.resume();
-  if(!canvas.captureStream||!window.MediaRecorder)throw new Error("Este navegador no admite la grabación de canvas.");
-  recordLimit=+$("duration").value;chunks=[];
-  const candidates=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp8,opus","video/webm"];
-  const mime=candidates.find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw new Error("No hay formato de video compatible.");
-  const video=canvas.captureStream(30);const tracks=[...video.getVideoTracks(),...audioOut.stream.getAudioTracks()];stream=new MediaStream(tracks);
-  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
-  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  recorder.onerror=e=>{cleanup();setStatus("Error de grabación: "+(e.error?.message||"desconocido"))};
-  recorder.onstop=()=>{
-   const blob=new Blob(chunks,{type:recorder.mimeType||mime});
-   if(!blob.size){cleanup();setStatus("El navegador produjo un archivo vacío. Intenta de nuevo.");return}
-   const url=URL.createObjectURL(blob),a=document.createElement("a"),ext=mime.includes("mp4")?"mp4":"webm";
-   a.href=url;a.download=`bouncing-bot-${mode}-${Date.now()}.${ext}`;a.textContent=`Descargar Short (${ext.toUpperCase()})`;a.style.display="inline-block";a.style.marginTop="8px";$("recordStatus").replaceChildren(document.createTextNode("Video listo · "),a);
-   setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);cleanup();
-  };
-  recorder.start();recordStart=performance.now();$("record").disabled=true;$("stop").disabled=false;
-  if("wakeLock" in navigator){try{wake=await navigator.wakeLock.request("screen")}catch(e){}}
-  recordTick=setInterval(()=>{let elapsed=(performance.now()-recordStart)/1000,left=Math.max(0,recordLimit-elapsed);setStatus(`REC · ${left.toFixed(1)} segundos restantes. No cambies de aplicación.`);if(elapsed>=recordLimit)stopRecording()},100);
- }catch(e){cleanup();setStatus("No se pudo grabar: "+e.message)}
+ try{audioInit();await audio.resume();if(!canvas.captureStream||!window.MediaRecorder)throw Error("Este navegador no admite grabación de video.");
+ const seconds=+$("duration").value,mime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error("No se encontró un formato compatible.");
+ const v=canvas.captureStream(30);media=new MediaStream([...v.getVideoTracks(),...audioBus.stream.getAudioTracks()]);chunks=[];
+ recorder=new MediaRecorder(media,{mimeType:mime,videoBitsPerSecond:5000000});
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ recorder.onerror=e=>{cleanup();status("Error de grabación: "+(e.error?.message||"desconocido"))};
+ recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||mime});if(!blob.size){cleanup();status("El archivo salió vacío. Intenta otra vez.");return}
+ const url=URL.createObjectURL(blob),a=document.createElement("a"),ext=mime.includes("mp4")?"mp4":"webm";a.href=url;a.download=`bouncing-bot-${mode}-${Date.now()}.${ext}`;a.textContent="Descargar video "+ext.toUpperCase();a.style.color="#72e7ff";a.style.display="inline-block";a.style.marginTop="8px";$("status").replaceChildren(document.createTextNode("Video listo · "),a);setTimeout(()=>URL.revokeObjectURL(url),600000);cleanup()};
+ recorder.start();recordStart=performance.now();$("record").disabled=true;$("stop").disabled=false;
+ if("wakeLock" in navigator){try{wake=await navigator.wakeLock.request("screen")}catch(e){}}
+ recordTimer=setInterval(()=>{let left=Math.max(0,seconds-(performance.now()-recordStart)/1000);status("Grabando · "+left.toFixed(1)+" s restantes. Mantén la página abierta.");if(left<=0)stop()},100);
+ }catch(e){cleanup();status("No se pudo grabar: "+e.message)}
 }
-$("generate").addEventListener("click",regenerate);
-$("mode").addEventListener("change",regenerate);
-$("soundTest").addEventListener("click",()=>{initAudio();tone(440,.12);setTimeout(()=>tone(660,.12),160);setTimeout(()=>tone(880,.16,"triangle"),320)});
-$("record").addEventListener("click",async()=>{initAudio();setStatus("Preparando grabación…");await startRecording()});
-$("stop").addEventListener("click",stopRecording);
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&recorder&&recorder.state==="recording")setStatus("Atención: Safari puede pausar la captura si sales de esta página.")});
-makeBalls();raf=requestAnimationFrame(step);
-</script>
-</body></html>
+$("reset").onclick=()=>{resetWorld();status("Nueva simulación lista.")};
+$("mode").onchange=()=>resetWorld();
+$("test").onclick=()=>{audioInit();beep(2);setTimeout(()=>beep(5),180);setTimeout(()=>beep(7),360)};
+$("record").onclick=()=>{audioInit();startRecording()};
+$("stop").onclick=stop;
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&recorder?.state==="recording")status("No cambies de aplicación: Safari puede suspender la captura.")});
+resetWorld();requestAnimationFrame(loop);
+})();
+</script></body></html>
