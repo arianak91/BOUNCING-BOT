@@ -1,20 +1,18 @@
-
-export async function onRequestGet({ env }) {
-  const clientId = env.YOUTUBE_CLIENT_ID;
-
-  if (!clientId || !env.YOUTUBE_TOKENS) {
-    return new Response(
-      "Falta configurar YOUTUBE_CLIENT_ID o YOUTUBE_TOKENS en Cloudflare.",
-      { status: 500 }
-    );
-  }
-
-  const state = crypto.randomUUID();
-
-  const redirectUri =
-    "https://bouncing-bot.pages.dev/api/youtube/callback";
-
+export async function onRequestGet({ request, env }) {
   try {
+    if (!env.YOUTUBE_CLIENT_ID || !env.YOUTUBE_TOKENS) {
+      return new Response("Falta configurar YouTube OAuth en Cloudflare.", {
+        status: 500
+      });
+    }
+
+    const redirectUri = new URL(
+      "/api/youtube/callback",
+      request.url
+    ).toString();
+
+    const state = crypto.randomUUID();
+
     await env.YOUTUBE_TOKENS.put(
       "youtube_oauth_state",
       state,
@@ -22,7 +20,7 @@ export async function onRequestGet({ env }) {
     );
 
     const params = new URLSearchParams({
-      client_id: clientId,
+      client_id: env.YOUTUBE_CLIENT_ID,
       redirect_uri: redirectUri,
       response_type: "code",
       scope: "https://www.googleapis.com/auth/youtube.upload",
@@ -31,16 +29,15 @@ export async function onRequestGet({ env }) {
       state: state
     });
 
-    return Response.redirect(
+    const googleUrl =
       "https://accounts.google.com/o/oauth2/v2/auth?" +
-      params.toString(),
-      302
-    );
+      params.toString();
+
+    return Response.redirect(googleUrl, 302);
 
   } catch (error) {
-    return new Response(
-      "No se pudo iniciar la conexión con YouTube.",
-      { status: 500 }
-    );
+    return new Response("Error iniciando conexión con YouTube.", {
+      status: 500
+    });
   }
 }
