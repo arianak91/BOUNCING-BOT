@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="es">
 <head>
@@ -21,16 +20,23 @@ h1{font-size:24px;margin:8px 0 4px}
 .stage{background:#03030a;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
 canvas{display:block;width:100%;max-width:360px;height:auto;aspect-ratio:9/16}
 label{display:block;font-size:12px;color:#b9b4ca;margin:13px 0 6px}
-select,button{width:100%;border-radius:10px;padding:12px;background:#211e34;color:white;border:1px solid #39334f;font-size:14px}
+select,button,input,textarea{width:100%;border-radius:10px;padding:12px;background:#211e34;color:white;border:1px solid #39334f;font-size:14px;font-family:inherit}
+textarea{resize:vertical}
 button{font-weight:750;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
 .primary{background:linear-gradient(110deg,#7548df,#b16bff);border:0;margin-top:15px}
 .rec{background:linear-gradient(110deg,#d83270,#ff665b);border:0;margin-top:9px}
 .secondary{margin-top:9px}
 .sound{display:flex;align-items:center;gap:8px;margin-top:12px}
 .sound label{margin:0}
-.sound input{accent-color:#a779ff}
-#status{font-size:12px;color:#a9a4bb;line-height:1.5;min-height:22px;margin-top:12px}
+.sound input{width:auto;accent-color:#a779ff}
+#status{font-size:12px;color:#a9a4bb;line-height:1.5;min-height:22px;margin-top:12px;overflow-wrap:anywhere}
 .note{font-size:11px;color:#817c95;line-height:1.5;margin-top:12px}
+.youtube-box{margin-top:18px;padding-top:15px;border-top:1px solid #39334f}
+.youtube-heading{font-weight:850;letter-spacing:.5px}
+.youtube-button{margin-top:12px;background:linear-gradient(110deg,#a92542,#e34255);border:0}
+#uploadStatus{font-size:12px;line-height:1.5;color:#bcb5d0;margin-top:10px;overflow-wrap:anywhere}
+#uploadStatus a{color:#72e7ff}
 @media(max-width:650px){
  .grid{grid-template-columns:1fr}
  main{padding:11px}
@@ -100,6 +106,27 @@ button{font-weight:750;cursor:pointer}
 
  <div id="status">El motor físico calcula los choques entre cuerpos. Mantén Safari abierto al grabar.</div>
  <div class="note">La grabación conserva el formato compatible con tu navegador. No cierres esta página ni bloquees el teléfono mientras graba.</div>
+
+ <div class="youtube-box">
+  <div class="youtube-heading">PUBLICAR EN YOUTUBE</div>
+
+  <label for="ytTitle">Título del Short</label>
+  <input id="ytTitle" maxlength="100" value="Mi simulación de Bouncing Bot" placeholder="Escribe el título del Short">
+
+  <label for="ytDescription">Descripción</label>
+  <textarea id="ytDescription" maxlength="5000" rows="3" placeholder="Describe tu simulación...">Creado con BOUNCING BOT #Shorts</textarea>
+
+  <label for="ytPrivacy">Privacidad</label>
+  <select id="ytPrivacy">
+   <option value="private" selected>Privado (recomendado para probar)</option>
+   <option value="unlisted">No listado</option>
+   <option value="public">Público</option>
+  </select>
+
+  <button class="youtube-button" id="ytUpload" disabled>SUBIR SHORT A YOUTUBE</button>
+  <div id="uploadStatus">Primero graba una simulación. Después podrás enviarla a YouTube.</div>
+  <div class="note">El primer envío se recomienda en privado para comprobar que la carga funciona.</div>
+ </div>
 </section>
 </div>
 </main>
@@ -129,6 +156,8 @@ let audio=null,audioBus=null;
 let recorder=null,media=null,chunks=[];
 let recordStart=0,recordTimer=0,wake=null;
 let lastDraw=0,elapsed=0;
+let recordedBlob=null;
+let isUploading=false;
 
 const CX=180,CY=320;
 const colors=[
@@ -280,8 +309,6 @@ function ball(x,y,color,r=9){
 
  b.plugin={ball:true,color,r};
 
- // En Escape las bolas usan el sistema de colisiones circular propio.
- // En los demás modos siguen usando Matter.js.
  if(mode==="escape"){
   b.plugin.ex=x;
   b.plugin.ey=y;
@@ -407,10 +434,6 @@ function makeMusic(){
  }
 }
 
-/* =========================================
-   NUEVO SISTEMA FÍSICO DE ESCAPE DE ANILLOS
-   ========================================= */
-
 function makeRings(){
  const radii=[58,100,142,184];
 
@@ -431,14 +454,10 @@ function normalizeAngle(a){
 }
 
 function updateEscape(dt){
- // Se divide el movimiento en pasos pequeños para evitar
- // que las bolas atraviesen las paredes por exceso de velocidad.
  const steps=2;
  const step=dt/steps;
 
  for(let s=0;s<steps;s++){
-
-  // Girar las aberturas de cada anillo.
   for(const ring of escapeRings){
    ring.gapAngle=normalizeAngle(
     ring.gapAngle+ring.omega*step
@@ -455,27 +474,19 @@ function updateEscape(dt){
    let vy=p.vy;
    const r=p.r;
 
-   // Gravedad muy ligera.
    vy+=12*step;
-
-   // Resistencia suave del aire.
    vx*=.9995;
    vy*=.9995;
-
-   // Movimiento.
    x+=vx*step;
    y+=vy*step;
 
-   // Comprobar cada anillo.
    for(const ring of escapeRings){
     const dx=x-CX;
     const dy=y-CY;
     const distance=Math.sqrt(dx*dx+dy*dy)||.0001;
-
     const angle=Math.atan2(dy,dx);
     const halfGap=ring.gap/2;
 
-    // La bola debe caber completamente en la abertura.
     const ballAngle=Math.asin(
      Math.min(.99,(r+ring.thickness/2)/ring.r)
     );
@@ -490,16 +501,12 @@ function updateEscape(dt){
     const contactDistance=r+ring.thickness/2;
     const difference=distance-ring.r;
 
-    // No hay colisión si la bola cabe por la abertura.
     if(fitsGap)continue;
-
-    // Detectar contacto con la pared circular.
     if(Math.abs(difference)>contactDistance+1)continue;
 
     const nx=dx/distance;
     const ny=dy/distance;
 
-    // Normal hacia el lado donde debe salir la bola.
     let normalX,normalY;
 
     if(difference<0){
@@ -510,20 +517,16 @@ function updateEscape(dt){
      normalY=ny;
     }
 
-    // Velocidad de la superficie del anillo al girar.
     const surfaceVX=-ny*ring.omega*ring.r;
     const surfaceVY=nx*ring.omega*ring.r;
 
-    // Velocidad relativa entre bola y anillo.
     let relativeVX=vx-surfaceVX;
     let relativeVY=vy-surfaceVY;
 
     const normalSpeed=
      relativeVX*normalX+relativeVY*normalY;
 
-    // Solo rebotar si la bola se está metiendo en la pared.
     if(normalSpeed<0){
-
      const restitution=+$("power").value;
 
      relativeVX-=(1+restitution)*normalSpeed*normalX;
@@ -532,9 +535,7 @@ function updateEscape(dt){
      vx=relativeVX+surfaceVX;
      vy=relativeVY+surfaceVY;
 
-     // Separar ligeramente la bola de la pared.
      const penetration=contactDistance-Math.abs(difference)+.8;
-
      x+=normalX*penetration;
      y+=normalY*penetration;
 
@@ -548,7 +549,6 @@ function updateEscape(dt){
     }
    }
 
-   // Actualizar posición y velocidad.
    p.ex=x;
    p.ey=y;
    p.vx=vx;
@@ -556,8 +556,6 @@ function updateEscape(dt){
   }
  }
 }
-
-/* ========================================= */
 
 function burst(x,y,color,n){
  for(let i=0;i<n;i++){
@@ -571,8 +569,7 @@ function burst(x,y,color,n){
    life:1,
    color
   });
-}
-
+ }
 }
 
 function draw(){
@@ -587,8 +584,6 @@ function draw(){
  ctx.fillRect(0,0,W,H);
 
  if(mode==="escape"){
-
-  // Dibujar anillos como arcos continuos.
   for(const ring of escapeRings){
    const start=ring.gapAngle+ring.gap/2;
    const end=ring.gapAngle+Math.PI*2-ring.gap/2;
@@ -596,20 +591,15 @@ function draw(){
    ctx.save();
    ctx.beginPath();
    ctx.arc(CX,CY,ring.r,start,end,false);
-
    ctx.strokeStyle=ring.color;
    ctx.lineWidth=ring.thickness;
    ctx.lineCap="round";
-
    ctx.shadowColor=ring.color;
    ctx.shadowBlur=13;
-
    ctx.stroke();
    ctx.restore();
   }
-
  }else{
-
   for(const o of obstacles){
    if(!o.position||o.position.x<0)continue;
 
@@ -620,30 +610,20 @@ function draw(){
 
    if(o.circleRadius){
     ctx.beginPath();
-    ctx.arc(
-     o.position.x,
-     o.position.y,
-     o.circleRadius,
-     0,
-     Math.PI*2
-    );
+    ctx.arc(o.position.x,o.position.y,o.circleRadius,0,Math.PI*2);
     ctx.fill();
    }else{
     ctx.beginPath();
-
     o.vertices.forEach((v,i)=>
      i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y)
     );
-
     ctx.closePath();
     ctx.fill();
    }
-
    ctx.restore();
   }
  }
 
- // Dibujar bolas.
  for(const b of balls){
   let x,y;
 
@@ -661,12 +641,7 @@ function draw(){
   const c=b.plugin.color;
 
   let grad=ctx.createRadialGradient(
-   x-r*.35,
-   y-r*.4,
-   1,
-   x,
-   y,
-   r*1.6
+   x-r*.35,y-r*.4,1,x,y,r*1.6
   );
 
   grad.addColorStop(0,"#fff");
@@ -675,7 +650,6 @@ function draw(){
 
   ctx.beginPath();
   ctx.arc(x,y,r,0,Math.PI*2);
-
   ctx.fillStyle=grad;
   ctx.shadowColor=c;
   ctx.shadowBlur=16;
@@ -683,10 +657,8 @@ function draw(){
   ctx.shadowBlur=0;
  }
 
- // Partículas de los impactos.
  for(let i=particles.length-1;i>=0;i--){
   let p=particles[i];
-
   p.x+=p.vx;
   p.y+=p.vy;
   p.vx*=.97;
@@ -705,10 +677,7 @@ function draw(){
 function loop(t){
  requestAnimationFrame(loop);
 
- const dt=lastDraw
-  ?Math.min(t-lastDraw,34)
-  :16.666;
-
+ const dt=lastDraw?Math.min(t-lastDraw,34):16.666;
  lastDraw=t;
  elapsed+=dt;
 
@@ -723,6 +692,10 @@ function loop(t){
 
 function status(s){
  $("status").textContent=s;
+}
+
+function uploadStatus(s){
+ $("uploadStatus").textContent=s;
 }
 
 function stop(){
@@ -771,6 +744,10 @@ async function startRecording(){
    throw Error("No se encontró un formato compatible.");
   }
 
+  recordedBlob=null;
+  $("ytUpload").disabled=true;
+  uploadStatus("Esperando a que termine la grabación...");
+
   const v=canvas.captureStream(30);
 
   media=new MediaStream([
@@ -791,10 +768,7 @@ async function startRecording(){
 
   recorder.onerror=e=>{
    cleanup();
-   status(
-    "Error de grabación: "+
-    (e.error?.message||"desconocido")
-   );
+   status("Error de grabación: "+(e.error?.message||"desconocido"));
   };
 
   recorder.onstop=()=>{
@@ -805,12 +779,16 @@ async function startRecording(){
    if(!blob.size){
     cleanup();
     status("El archivo salió vacío. Intenta otra vez.");
+    uploadStatus("No se pudo preparar el video.");
     return;
    }
 
+   recordedBlob=blob;
+   $("ytUpload").disabled=false;
+
    const url=URL.createObjectURL(blob);
    const a=document.createElement("a");
-   const ext=mime.includes("mp4")?"mp4":"webm";
+   const ext=blob.type.includes("mp4")?"mp4":"webm";
 
    a.href=url;
    a.download=`bouncing-bot-${mode}-${Date.now()}.${ext}`;
@@ -824,6 +802,7 @@ async function startRecording(){
     a
    );
 
+   uploadStatus("Video listo. Puedes descargarlo o enviarlo a YouTube.");
    setTimeout(()=>URL.revokeObjectURL(url),600000);
    cleanup();
   };
@@ -852,7 +831,6 @@ async function startRecording(){
    );
 
    if(left<=0)stop();
-
   },100);
 
  }catch(e){
@@ -861,13 +839,105 @@ async function startRecording(){
  }
 }
 
+async function uploadToYouTube(){
+ if(isUploading)return;
+
+ if(!recordedBlob||!recordedBlob.size){
+  uploadStatus("Primero graba un video.");
+  return;
+ }
+
+ const title=$("ytTitle").value.trim();
+ const description=$("ytDescription").value.trim();
+ const privacyStatus=$("ytPrivacy").value;
+
+ if(!title||title.length>100){
+  uploadStatus("Escribe un título de hasta 100 caracteres.");
+  return;
+ }
+
+ if(recordedBlob.size>100*1024*1024){
+  uploadStatus("El video supera el límite actual de 100 MB.");
+  return;
+ }
+
+ isUploading=true;
+ $("ytUpload").disabled=true;
+ uploadStatus("Enviando el video a YouTube. No cierres esta página...");
+
+ try{
+  const form=new FormData();
+  const extension=recordedBlob.type.includes("mp4")?"mp4":"webm";
+
+  form.append(
+   "video",
+   recordedBlob,
+   `bouncing-bot-${Date.now()}.${extension}`
+  );
+  form.append("title",title);
+  form.append("description",description);
+  form.append("privacyStatus",privacyStatus);
+
+  const response=await fetch("/api/youtube/upload",{
+   method:"POST",
+   body:form,
+   credentials:"same-origin"
+  });
+
+  const result=await response.json().catch(()=>({}));
+
+  if(!response.ok||!result.success){
+   throw new Error(result.error||"YouTube no pudo publicar el video.");
+  }
+
+  uploadStatus("");
+
+  const link=document.createElement("a");
+  link.href=result.url;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  link.textContent="Abrir video publicado en YouTube";
+
+  $("uploadStatus").append(
+   document.createTextNode("¡Video enviado correctamente! "),
+   link
+  );
+
+ }catch(error){
+  uploadStatus("No se pudo publicar: "+error.message);
+ }finally{
+  isUploading=false;
+  $("ytUpload").disabled=!recordedBlob;
+ }
+}
+
 $("reset").onclick=()=>{
  resetWorld();
+ recordedBlob=null;
+ $("ytUpload").disabled=true;
+ uploadStatus("Graba una nueva simulación para poder publicarla.");
  status("Nueva simulación lista.");
 };
 
 $("mode").onchange=()=>{
  resetWorld();
+ recordedBlob=null;
+ $("ytUpload").disabled=true;
+ uploadStatus("Graba una nueva simulación para poder publicarla.");
+};
+
+$("count").onchange=()=>{
+ resetWorld();
+ recordedBlob=null;
+ $("ytUpload").disabled=true;
+ uploadStatus("Graba una nueva simulación para poder publicarla.");
+};
+
+$("power").onchange=()=>{
+ resetWorld();
+ recordedBlob=null;
+ $("ytUpload").disabled=true;
+ uploadStatus("Graba una nueva simulación para poder publicarla.");
 };
 
 $("test").onclick=()=>{
@@ -883,6 +953,7 @@ $("record").onclick=()=>{
 };
 
 $("stop").onclick=stop;
+$("ytUpload").onclick=uploadToYouTube;
 
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden&&recorder?.state==="recording"){
