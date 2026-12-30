@@ -2,641 +2,140 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090914">
 <title>BOUNCING BOT</title>
 <style>
 :root{--bg:#090914;--panel:#151526;--purple:#a276ff;--cyan:#52e5ff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
-header{padding:22px 18px;border-bottom:1px solid #29283d;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:21px;font-weight:900;letter-spacing:2px}
-.logo span{color:var(--purple)}
-.status{font-size:11px;color:#69e8ad}
-main{max-width:1000px;margin:auto;padding:20px}
-h1{font-size:27px;margin:8px 0}
-.sub{color:#9292aa;font-size:13px;margin-bottom:22px}
-.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.panel{background:var(--panel);border:1px solid #29283d;border-radius:17px;padding:17px}
-.preview{display:flex;justify-content:center;align-items:center;background:#05050c;border-radius:13px;overflow:hidden}
-canvas{width:100%;max-width:330px;aspect-ratio:9/16;display:block}
-label{display:block;font-size:12px;color:#aaaac0;margin:17px 0 8px}
-select,button{width:100%;padding:13px;border-radius:10px;border:1px solid #38364e;background:#202035;color:white;font-size:14px}
-button{cursor:pointer;font-weight:bold}
-button:disabled{opacity:.5;cursor:not-allowed}
-.primary{background:linear-gradient(110deg,#8051ef,#b06cff);border:0;margin-top:16px}
-.secondary{margin-top:10px;background:#24243a}
-.record{background:linear-gradient(110deg,#e83d77,#ff6d57);border:0;margin-top:10px}
-.stop{background:#28283d;margin-top:9px}
-.sound{display:flex;align-items:center;gap:9px;margin-top:16px;font-size:13px;color:#c5c5d8}
-.sound input{accent-color:var(--purple)}
-.info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.stat{background:#202035;padding:13px;border-radius:11px}
-.stat strong{display:block;font-size:20px;color:var(--cyan)}
-.stat small{color:#9999b2}
-.note{color:#88889f;font-size:11px;line-height:1.6;margin-top:18px}
-.record-status{min-height:18px;margin-top:10px;color:#ff8aa7;font-size:12px;line-height:1.5}
-.record-status.live{color:#ff658a}
-.record-status a{color:#71e8ff}
-.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff476f;margin-right:6px;animation:pulse 1s infinite}
-@keyframes pulse{50%{opacity:.3}}
-@media(max-width:650px){.layout{grid-template-columns:1fr}main{padding:15px}.preview canvas{max-width:270px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:18px;border-bottom:1px solid #29283d;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;letter-spacing:2px;font-size:20px}.logo span{color:var(--purple)}.status{font-size:11px;color:#69e8ad}
+main{max-width:1000px;margin:auto;padding:16px}h1{font-size:26px;margin:8px 0}.sub{color:#9999b0;font-size:13px;margin-bottom:18px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:var(--panel);border:1px solid #29283d;border-radius:17px;padding:15px}
+.preview{display:flex;justify-content:center;background:#05050c;border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;max-width:330px;height:auto;aspect-ratio:9/16}
+label{display:block;color:#b8b8cc;font-size:12px;margin:14px 0 7px}
+select,button{width:100%;padding:13px;border-radius:10px;border:1px solid #38364e;background:#202035;color:#fff;font-size:14px}
+button{font-weight:bold;cursor:pointer}button:disabled{opacity:.45}.primary{background:linear-gradient(110deg,#8051ef,#b06cff);border:0;margin-top:16px}
+.record{background:linear-gradient(110deg,#e83d77,#ff6d57);border:0;margin-top:9px}.secondary{margin-top:9px}.stop{margin-top:9px}
+.sound{display:flex;align-items:center;gap:8px;margin-top:14px}.sound label{margin:0}.sound input{accent-color:var(--purple)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}.stat{background:#202035;padding:12px;border-radius:10px}.stat strong{display:block;color:var(--cyan);font-size:19px}.stat small{color:#9999b2}
+#recordStatus{font-size:12px;line-height:1.5;color:#ff8aa7;min-height:22px;margin-top:10px}#recordStatus a{color:#71e8ff}
+.note{font-size:11px;line-height:1.5;color:#88889f;margin-top:13px}
+@media(max-width:650px){.layout{grid-template-columns:1fr}main{padding:12px}.preview canvas{max-width:290px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">BOUNCING <span>BOT</span></div>
-  <div class="status">● SIMULADOR ACTIVO</div>
-</header>
-
+<header><div class="logo">BOUNCING <span>BOT</span></div><div class="status">● MOTOR ACTIVO</div></header>
 <main>
-  <h1>Centro de simulaciones</h1>
-  <div class="sub">Crea animaciones originales de pelotas para YouTube Shorts.</div>
-
-  <div class="layout">
-    <section class="panel">
-      <h3>Vista previa</h3>
-      <div class="preview">
-        <canvas id="scene" width="360" height="640"></canvas>
-      </div>
-      <div class="info">
-        <div class="stat"><strong id="ballCount">5</strong><small>Pelotas</small></div>
-        <div class="stat"><strong id="modeName">REBOTES</strong><small>Simulación</small></div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h3>Generador</h3>
-
-      <label for="mode">Modo de simulación</label>
-      <select id="mode">
-        <option value="bounce">Rebotes clásicos</option>
-        <option value="race">Carrera de pelotas</option>
-        <option value="collision">Colisiones</option>
-        <option value="cascade">Cascada</option>
-        <option value="spiral">Espiral</option>
-        <option value="survival">Supervivencia</option>
-        <option value="maze">Laberinto</option>
-        <option value="obstacles">Obstáculos</option>
-        <option value="elimination">Eliminaciones</option>
-        <option value="physics">Desafío de física</option>
-        <option value="surprise">Resultado sorpresa</option>
-      </select>
-
-      <label for="count">Cantidad de pelotas</label>
-      <select id="count">
-        <option value="3">3 pelotas</option>
-        <option value="5" selected>5 pelotas</option>
-        <option value="8">8 pelotas</option>
-        <option value="12">12 pelotas</option>
-      </select>
-
-      <label for="speed">Velocidad</label>
-      <select id="speed">
-        <option value="1">Normal</option>
-        <option value="1.5" selected>Rápida</option>
-        <option value="2.2">Muy rápida</option>
-      </select>
-
-      <label for="duration">Duración del desafío</label>
-      <select id="duration">
-        <option value="15">15 segundos</option>
-        <option value="30" selected>30 segundos</option>
-        <option value="60">60 segundos</option>
-      </select>
-
-      <div class="sound">
-        <input type="checkbox" id="sound" checked>
-        <label for="sound" style="margin:0">Efectos de sonido activados</label>
-      </div>
-
-      <button class="primary" id="generate">✦ GENERAR SIMULACIÓN</button>
-      <button class="secondary" id="soundTest">♫ PROBAR SONIDO</button>
-      <button class="record" id="record">● GRABAR SHORT</button>
-      <button class="stop" id="stopRecord" disabled>■ DETENER GRABACIÓN</button>
-      <div class="record-status" id="recordStatus" role="status" aria-live="polite">
-        El video se grabará en vertical 9:16. Mantén esta pestaña visible: el navegador puede pausar la grabación en segundo plano.
-      </div>
-
-      <div class="note">
-        Cada generación cambia colores, obstáculos, trayectorias y sonidos. El desafío muestra una historia con introducción, objetivo, desarrollo y desenlace. La grabación usa el formato de video que admita este navegador (MP4 cuando esté disponible; en caso contrario, WebM). La pantalla se mantiene activa si el navegador permite Wake Lock, pero el ahorro de energía o cambiar de pestaña puede pausar o interrumpir la grabación.
-      </div>
-    </section>
-  </div>
-</main>
-
+<h1>Centro de simulaciones</h1><div class="sub">Crea Shorts verticales con carreras, escapes, supervivencia y música de rebotes.</div>
+<div class="layout">
+<section class="panel">
+<h3>Vista previa 9:16</h3><div class="preview"><canvas id="scene" width="360" height="640"></canvas></div>
+<div class="info"><div class="stat"><strong id="ballCount">5</strong><small>Pelotas</small></div><div class="stat"><strong id="modeName">CARRERA</strong><small>Modo</small></div></div>
+</section>
+<section class="panel">
+<h3>Generador de Shorts</h3>
+<label for="mode">Tipo de simulación</label>
+<select id="mode">
+<option value="race">Carrera de canicas</option>
+<option value="escape">Escape de anillos</option>
+<option value="survival">Supervivencia</option>
+<option value="music">Bolas musicales</option>
+</select>
+<label for="count">Cantidad de bolas</label><select id="count"><option>3</option><option selected>5</option><option>8</option><option>12</option></select>
+<label for="speed">Velocidad</label><select id="speed"><option value="0.8">Normal</option><option value="1.2" selected>Rápida</option><option value="1.7">Muy rápida</option></select>
+<label for="duration">Duración</label><select id="duration"><option value="15">15 segundos</option><option value="30" selected>30 segundos</option><option value="60">60 segundos</option></select>
+<div class="sound"><input id="sound" type="checkbox" checked><label for="sound">Sonidos sincronizados</label></div>
+<button class="primary" id="generate">✦ NUEVO DESAFÍO</button>
+<button class="secondary" id="soundTest">♫ PROBAR SONIDO</button>
+<button class="record" id="record">● GRABAR SHORT</button>
+<button class="stop" id="stop" disabled>■ DETENER GRABACIÓN</button>
+<div id="recordStatus">Selecciona un modo y graba. Mantén esta página abierta y visible durante la grabación.</div>
+<div class="note">La grabación usa el formato que admita Safari (MP4 si está disponible). El archivo se prepara al finalizar; no cambies de aplicación ni bloquees el iPhone durante la captura.</div>
+</section></div></main>
 <script>
 "use strict";
-const canvas=document.getElementById("scene");
-const ctx=canvas.getContext("2d");
-const mode=document.getElementById("mode");
-const count=document.getElementById("count");
-const speed=document.getElementById("speed");
-const sound=document.getElementById("sound");
-const durationSelect=document.getElementById("duration");
-const recordButton=document.getElementById("record");
-const stopRecordButton=document.getElementById("stopRecord");
-const recordStatus=document.getElementById("recordStatus");
-let balls=[];
-let obstacles=[];
-let audio=null;
-let mediaAudio=null;
-let lastSound=0;
-let hue=260;
-let effectiveMode="bounce";
-let challengeStarted=performance.now();
-let challengeDuration=30;
-let challengeStory=null;
-let challengeResult="";
-let recorder=null;
-let recordingStream=null;
-let recordTimer=0;
-let recordCountdownTimer=0;
-let wakeLock=null;
-let recordingChunks=[];
-let generation=0;
-
-const storyTemplates={
-  bounce:[
-    ["La arena se activa y las esferas despiertan.","¿Quién logra mantenerse en movimiento?","Cada rebote cambia el ritmo y la distancia.","¡La última trayectoria sorprende a todos!"],
-    ["Cinco luces entran en una cámara magnética.","Observa cuál resiste más impactos.","La gravedad cambia y las rutas se cruzan.","El caos decide el desenlace."]
-  ],
-  race:[
-    ["¡Arranca el Gran Premio de neón!","La primera esfera en cruzar la meta gana.","Las carriles se retuercen y nadie conserva la ventaja.","¡Tenemos una ganadora inesperada!"],
-    ["Las corredoras están en la línea de salida.","Sigue a la esfera que llegue más lejos.","Los rebotes aceleran la carrera.","Foto finish: ¿quién se lleva la victoria?"]
-  ],
-  collision:[
-    ["El reactor reúne a todas las esferas.","¿Qué choque cambiará por completo el recorrido?","Las colisiones transfieren energía sin parar.","Una última carambola lo decide todo."]
-  ],
-  cascade:[
-    ["Se abre una cascada de energía.","Descubre qué esfera alcanza el fondo primero.","La gravedad las acelera entre rebotes.","¡La caída final desata una lluvia de luz!"]
-  ],
-  spiral:[
-    ["Un vórtice acaba de aparecer.","¿Podrán escapar de la espiral?","La fuerza orbital curva cada trayectoria.","El núcleo revela quién resistió más."]
-  ],
-  survival:[
-    ["Comienza la noche de supervivencia.","Esquiva los pulsos para seguir en juego.","La arena se llena de peligros móviles.","¡Solo las supervivientes llegan al final!"]
-  ],
-  maze:[
-    ["El laberinto se está formando.","Encuentra una ruta hasta el portal luminoso.","Cada giro esconde un rebote inesperado.","¡Una esfera encuentra la salida!"]
-  ],
-  obstacles:[
-    ["Circuito de obstáculos: preparado.","Cruza la arena sin quedar atrapado.","Las barreras se mueven y cambian de ritmo.","¡El recorrido termina con una sorpresa!"]
-  ],
-  elimination:[
-    ["Arranca la ronda de eliminaciones.","Evita los impactos y no pierdas vidas.","Cada choque expulsa a una esfera.","¡La última en pie gana la arena!"]
-  ],
-  physics:[
-    ["Experimento de física en marcha.","Averigua qué fuerza domina la arena.","Gravedad y rebote cambian durante la prueba.","¡La trayectoria final da la respuesta!"]
-  ],
-  surprise:[
-    ["La máquina sorpresa está cargando.","Descubre qué simulación se esconde dentro.","Reglas y obstáculos cambian en cada generación.","¡El resultado no estaba en el guion!"]
-  ]
-};
-
-function audioContext(){
-  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
-  if(audio.state==="suspended")audio.resume().catch(()=>{});
-  return audio;
+const canvas=document.getElementById("scene"),ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let balls=[],mode="race",hue=260,lastFrame=0,lastBeep=0,audio=null,audioOut=null;
+let raf=0,recorder=null,stream=null,chunks=[],recordStart=0,recordLimit=30,recordTick=0,wake=null;
+const W=360,H=640;
+function initAudio(){if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();audioOut=audio.createMediaStreamDestination()}if(audio.state==="suspended")audio.resume().catch(()=>{});}
+function tone(freq=300,dur=.07,wave="sine"){
+ if(!$("sound").checked||!audio)return;
+ try{const o=audio.createOscillator(),g=audio.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);g.connect(audioOut);o.start();o.stop(audio.currentTime+dur)}catch(e){}
 }
-
-function beep(freq=300,duration=.09,type="sine"){
-  if(!sound.checked)return;
-  try{
-    const a=audioContext();
-    const osc=a.createOscillator();
-    const gain=a.createGain();
-    osc.type=type;
-    osc.frequency.setValueAtTime(freq,a.currentTime);
-    gain.gain.setValueAtTime(.10,a.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001,a.currentTime+duration);
-    osc.connect(gain);
-    gain.connect(a.destination);
-    if(mediaAudio)gain.connect(mediaAudio);
-    osc.start();
-    osc.stop(a.currentTime+duration);
-  }catch(error){
-    console.warn("No se pudo reproducir el efecto de sonido.",error);
-  }
+function makeBalls(){
+ mode=$("mode").value;hue=Math.random()*360;const n=+$("count").value,s=+$("speed").value;balls=[];
+ for(let i=0;i<n;i++){let x=mode==="race"?35+i*(290/Math.max(1,n-1)):70+Math.random()*220;
+ balls.push({x,y:mode==="race"?90:120+Math.random()*380,vx:(Math.random()-.5)*3*s,vy:(Math.random()-.5)*3*s,r:9+Math.random()*7,color:`hsl(${(hue+i*43)%360},95%,65%)`,alive:true,score:0,phase:Math.random()*6.28});}
+ $("ballCount").textContent=n;$("modeName").textContent=$("mode").selectedOptions[0].text.toUpperCase();
 }
-
-function chooseStory(which){
-  const choices=storyTemplates[which]||storyTemplates.bounce;
-  const story=choices[Math.floor(Math.random()*choices.length)].slice();
-  const winner=balls.length?balls[Math.floor(Math.random()*balls.length)]:null;
-  const colorName=winner?`la esfera ${balls.indexOf(winner)+1}`:"una esfera";
-  challengeResult=`${story[3]} ${colorName} cambia el final.`;
-  return story;
+function drawBackground(t){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`hsl(${(hue+210)%360},42%,12%)`);g.addColorStop(1,"#05050d");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(180,150,255,.08)";for(let y=0;y<H;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
+function drawArena(t){
+ ctx.save();
+ if(mode==="race"){ctx.strokeStyle="rgba(255,255,255,.25)";ctx.setLineDash([6,8]);for(let i=0;i<+$("count").value;i++){let x=25+i*310/Math.max(1,+$("count").value-1);ctx.beginPath();ctx.moveTo(x,85);ctx.lineTo(x,600);ctx.stroke()}ctx.setLineDash([]);ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.fillText("META",150,615)}
+ if(mode==="escape"){for(let i=0;i<4;i++){let r=55+i*37;ctx.beginPath();ctx.arc(180,320,r,0,Math.PI*2);ctx.strokeStyle=`hsla(${hue+i*45},90%,65%,.8)`;ctx.lineWidth=5;ctx.stroke();let a=t*.0005*(i%2?1:-1);ctx.clearRect(180+Math.cos(a)*r-9,320+Math.sin(a)*r-9,18,18)}}
+ if(mode==="survival"){for(let i=0;i<6;i++){let x=35+i*58+Math.sin(t*.001+i)*18,y=250+Math.cos(t*.0014+i)*120;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle="#ff557e";ctx.shadowColor="#ff557e";ctx.shadowBlur=14;ctx.fill()}ctx.shadowBlur=0}
+ if(mode==="music"){ctx.strokeStyle="rgba(82,229,255,.35)";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(180,320,65+i*25+Math.sin(t*.003+i)*5,0,Math.PI*2);ctx.stroke()}}
+ ctx.restore();
 }
-
-function createBalls(){
-  balls=[];
-  obstacles=[];
-  generation++;
-  hue=Math.random()*360;
-  const total=Number(count.value);
-  const selected=mode.value;
-  const modes=["bounce","race","collision","cascade","spiral","survival","maze","obstacles","elimination","physics"];
-  effectiveMode=selected==="surprise"?modes[Math.floor(Math.random()*modes.length)]:selected;
-  challengeDuration=Number(durationSelect.value);
-  challengeStarted=performance.now();
-  for(let i=0;i<total;i++){
-    const angle=Math.random()*Math.PI*2;
-    const velocity=Number(speed.value)*(0.82+Math.random()*.42);
-    const lane=(i+1)*360/(total+1);
-    balls.push({
-      x:effectiveMode==="race"?lane:45+Math.random()*270,
-      y:effectiveMode==="race"?70+Math.random()*55:50+Math.random()*450,
-      vx:effectiveMode==="race"?(.8+Math.random()*1.5)*velocity:Math.cos(angle)*(2+Math.random()*2)*velocity,
-      vy:effectiveMode==="race"?Math.random()*1.4:Math.sin(angle)*(2+Math.random()*2)*velocity,
-      r:9+Math.random()*9,
-      color:`hsl(${(hue+i*(19+Math.random()*42))%360},95%,${58+Math.random()*13}%)`,
-      trail:[],
-      alive:true,
-      score:0,
-      lane:lane
-    });
-  }
-  const obstacleCount=effectiveMode==="maze"?11:3+Math.floor(Math.random()*6);
-  for(let i=0;i<obstacleCount;i++){
-    const vertical=effectiveMode==="maze";
-    obstacles.push({
-      x:vertical?55+(i%3)*115:35+Math.random()*290,
-      y:vertical?95+i*43:90+Math.random()*460,
-      w:vertical?18+Math.random()*35:10+Math.random()*24,
-      h:vertical?20+Math.random()*23:10+Math.random()*28,
-      r:6+Math.random()*8,
-      phase:Math.random()*Math.PI*2,
-      color:`hsl(${(hue+145+i*29)%360},90%,65%)`,
-      moving:Math.random()>.35
-    });
-  }
-  document.getElementById("ballCount").textContent=total;
-  document.getElementById("modeName").textContent=
-    mode.options[mode.selectedIndex].text.toUpperCase();
-  challengeStory=chooseStory(effectiveMode);
-  if(selected==="surprise"){
-    const title=mode.options[mode.selectedIndex].text.toUpperCase();
-    document.getElementById("modeName").textContent=`SORPRESA · ${effectiveMode.toUpperCase()}`;
-    challengeStory[0]=`${title}: ${challengeStory[0]}`;
-  }
+function drawBall(b){let gr=ctx.createRadialGradient(b.x-b.r*.3,b.y-b.r*.4,1,b.x,b.y,b.r*1.5);gr.addColorStop(0,"#fff");gr.addColorStop(.3,b.color);gr.addColorStop(1,"#27143f");ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle=gr;ctx.shadowColor=b.color;ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0}
+function step(ts){
+ raf=requestAnimationFrame(step);if(!lastFrame)lastFrame=ts;let dt=Math.min((ts-lastFrame)/16.667,2);lastFrame=ts;
+ drawBackground(ts);drawArena(ts);
+ for(let i=0;i<balls.length;i++){let b=balls[i];if(!b.alive)continue;
+ if(mode==="race"){b.vy+=.025*dt;b.vx+=Math.sin(ts*.001+b.phase)*.008*dt}
+ else if(mode==="escape"){let dx=b.x-180,dy=b.y-320,a=Math.atan2(dy,dx);b.vx+=Math.cos(a+Math.PI/2)*.04*dt;b.vy+=Math.sin(a+Math.PI/2)*.04*dt}
+ else if(mode==="survival"){b.vx+=Math.sin(ts*.001+b.phase)*.035*dt;b.vy+=Math.cos(ts*.0012+b.phase)*.035*dt}
+ else {b.vx+=Math.sin(ts*.002+b.phase)*.012*dt;b.vy+=Math.cos(ts*.002+b.phase)*.012*dt}
+ b.x+=b.vx*dt;b.y+=b.vy*dt;
+ if(b.x<b.r||b.x>W-b.r){b.x=Math.max(b.r,Math.min(W-b.r,b.x));b.vx*=-.94;hit(b,ts)}
+ if(b.y<b.r||b.y>H-b.r){b.y=Math.max(b.r,Math.min(H-b.r,b.y));b.vy*=-.94;hit(b,ts)}
+ if(mode==="race"&&b.y>H-45){b.y=90;b.score++;tone(700,.08,"triangle")}
+ if(mode==="escape"){let d=Math.hypot(b.x-180,b.y-320);if(d>195){b.x=180+(b.x-180)*.78;b.y=320+(b.y-320)*.78;b.vx*=-1.1;b.vy*=-1.1;hit(b,ts)}}
+ if(mode==="survival"&&Math.random()<.0008*dt){b.alive=false;tone(130,.14,"sawtooth")}
+ if(mode==="music"&&ts-lastBeep>100){hit(b,ts)}
+ drawBall(b);
+ }
+ ctx.fillStyle="#fff";ctx.font="bold 13px Arial";let title={race:"¿QUIÉN LLEGA PRIMERO?",escape:"¿QUIÉN LOGRA ESCAPAR?",survival:"¡SOBREVIVE HASTA EL FINAL!",music:"CADA REBOTE CREA UNA NOTA"}[mode];ctx.fillText(title,18,35);
+ ctx.fillStyle="#52e5ff";ctx.font="11px Arial";ctx.fillText(`${balls.filter(b=>b.alive).length} BOLAS EN JUEGO`,18,55);
 }
-
-function background(){
-  const gradient=ctx.createLinearGradient(0,0,360,640);
-  gradient.addColorStop(0,`hsl(${(hue+212)%360},45%,11%)`);
-  gradient.addColorStop(1,"#05050d");
-  ctx.fillStyle=gradient;
-  ctx.fillRect(0,0,360,640);
-  ctx.strokeStyle=`hsla(${hue},90%,70%,.07)`;
-  ctx.lineWidth=1;
-  for(let y=0;y<640;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(360,y);ctx.stroke()}
-}
-
-function drawObstacle(o,index){
-  const selected=effectiveMode;
-  const move=o.moving&&(selected==="obstacles"||selected==="survival"||selected==="elimination");
-  const x=o.x+(move?Math.sin(performance.now()*.001+o.phase)*24:0);
-  const y=o.y+(move?Math.cos(performance.now()*.0012+o.phase)*14:0);
-  ctx.save();
-  ctx.fillStyle=o.color;
-  ctx.shadowColor=o.color;
-  ctx.shadowBlur=15;
-  if(selected==="maze"){
-    ctx.fillRect(x-o.w/2,y-o.h/2,o.w,o.h);
-  }else{
-    ctx.beginPath();
-    ctx.arc(x,y,o.r,0,Math.PI*2);
-    ctx.fill();
-  }
-  ctx.restore();
-  o.drawX=x;o.drawY=y;
-  if(selected==="maze"&&index===obstacles.length-1){
-    ctx.strokeStyle="#69e8ad";ctx.lineWidth=2;ctx.strokeRect(146,588,68,22);
-  }
-}
-
-function drawBall(b){
-  b.trail.push({x:b.x,y:b.y});
-  if(b.trail.length>9)b.trail.shift();
-  b.trail.forEach((p,i)=>{
-    ctx.beginPath();
-    ctx.arc(p.x,p.y,b.r*(i+1)/b.trail.length*.65,0,Math.PI*2);
-    ctx.fillStyle=b.color;
-    ctx.globalAlpha=(i+1)/b.trail.length*.20;
-    ctx.fill();
-  });
-  ctx.globalAlpha=1;
-  const g=ctx.createRadialGradient(b.x-b.r*.35,b.y-b.r*.4,1,b.x,b.y,b.r*1.3);
-  g.addColorStop(0,"white");
-  g.addColorStop(.25,b.color);
-  g.addColorStop(1,"#34205e");
-  ctx.beginPath();
-  ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
-  ctx.fillStyle=g;
-  ctx.shadowColor=b.color;
-  ctx.shadowBlur=18;
-  ctx.fill();
-  ctx.shadowBlur=0;
-}
-
-function storyPhase(elapsed){
-  const ratio=elapsed/challengeDuration;
-  if(ratio<.16)return 0;
-  if(ratio<.37)return 1;
-  if(ratio<.78)return 2;
-  return 3;
-}
-
-function drawStory(now){
-  const elapsed=Math.max(0,(now-challengeStarted)/1000);
-  const phase=elapsed>=challengeDuration?3:storyPhase(elapsed);
-  const message=phase===3&&elapsed>=challengeDuration?challengeResult:challengeStory[phase];
-  ctx.fillStyle="rgba(5,5,15,.78)";
-  ctx.fillRect(14,18,332,61);
-  ctx.strokeStyle=`hsla(${hue},90%,70%,.65)`;
-  ctx.strokeRect(14,18,332,61);
-  ctx.fillStyle="#52e5ff";
-  ctx.font="bold 10px Arial";
-  ctx.fillText(["INTRODUCCIÓN","OBJETIVO","DESARROLLO","DESENLACE"][phase],25,35);
-  ctx.fillStyle="#fff";
-  ctx.font="bold 12px Arial";
-  wrapText(message,ctx,25,53,308,15);
-  const remaining=Math.max(0,challengeDuration-elapsed);
-  ctx.fillStyle="#aaaac0";
-  ctx.font="10px Arial";
-  ctx.fillText(`${Math.ceil(remaining)} s`,311,35);
-}
-
-function wrapText(text,context,x,y,maxWidth,lineHeight){
-  const words=text.split(" ");
-  let line="";
-  for(const word of words){
-    const test=line?`${line} ${word}`:word;
-    if(context.measureText(test).width>maxWidth&&line){
-      context.fillText(line,x,y);line=word;y+=lineHeight;
-    }else line=test;
-  }
-  if(line)context.fillText(line,x,y);
-}
-
-function update(){
-  const now=performance.now();
-  background();
-  if(effectiveMode==="spiral"||effectiveMode==="physics"){
-    ctx.beginPath();
-    ctx.arc(180,320,100+Math.sin(now*.001)*12,0,Math.PI*2);
-    ctx.strokeStyle=`hsla(${hue},75%,66%,.75)`;
-    ctx.lineWidth=3;
-    ctx.stroke();
-  }
-  if(effectiveMode==="race"){
-    ctx.setLineDash([5,9]);ctx.strokeStyle="rgba(255,255,255,.2)";
-    balls.forEach(b=>{ctx.beginPath();ctx.moveTo(b.lane,91);ctx.lineTo(b.lane,620);ctx.stroke()});
-    ctx.setLineDash([]);
-  }
-  obstacles.forEach(drawObstacle);
-  const alive=balls.filter(b=>b.alive);
-  balls.forEach((b,i)=>{
-    if(!b.alive)return;
-    const selected=effectiveMode;
-    if(selected==="spiral"){
-      const angle=now*.001*(i+1);
-      b.vx+=Math.cos(angle)*.035;b.vy+=Math.sin(angle)*.035;
-    }
-    if(selected==="cascade")b.vy+=.035;
-    if(selected==="physics"){
-      const gravity=.012+Math.sin(now*.0013)*.035;
-      b.vy+=gravity;
-      if(Math.floor(now/2200)%2===0)b.vx*=1.0008;
-    }else b.vy+=.012;
-    if(selected==="race"){
-      b.vx+=.008+(Math.sin(now*.001+i)*.003);
-      if(b.x>340){b.x=20;b.score++}
-    }
-    if(selected==="maze"){
-      b.vx+=Math.sin(now*.0008+i)*.018;
-      b.vy+=.01;
-    }
-    b.x+=b.vx;b.y+=b.vy;
-    if(b.x<b.r||b.x>360-b.r){
-      b.vx*=-.90-Math.random()*.06;b.x=Math.max(b.r,Math.min(360-b.r,b.x));
-      collisionSound();
-    }
-    if(b.y<b.r||b.y>640-b.r){
-      if(selected==="elimination"&&b.y>640-b.r){b.alive=false;collisionSound();return}
-      b.vy*=-.90-Math.random()*.06;b.y=Math.max(b.r,Math.min(640-b.r,b.y));
-      collisionSound();
-    }
-    obstacles.forEach(o=>{
-      const ox=o.drawX===undefined?o.x:o.drawX;
-      const oy=o.drawY===undefined?o.y:o.drawY;
-      const dx=b.x-ox,dy=b.y-oy;
-      const distance=Math.hypot(dx,dy);
-      const radius=selected==="maze"?Math.max(o.w,o.h)*.55:o.r;
-      if(distance<b.r+radius){
-        if(selected==="elimination"||selected==="survival"&&Math.random()<.008){
-          b.alive=false;
-        }else{
-          const d=distance||1;
-          b.vx+=dx/d*(selected==="maze"?2.2:1.3+Math.random());
-          b.vy+=dy/d*(selected==="maze"?2.2:1.3+Math.random());
-        }
-        collisionSound();
-      }
-    });
-    if(selected==="collision"){
-      balls.slice(i+1).forEach(other=>{
-        if(!other.alive)return;
-        const dx=other.x-b.x,dy=other.y-b.y,d=Math.hypot(dx,dy);
-        if(d<b.r+other.r&&d>0){
-          const nx=dx/d,ny=dy/d;
-          const v=(b.vx-other.vx)*nx+(b.vy-other.vy)*ny;
-          b.vx-=v*nx;b.vy-=v*ny;other.vx+=v*nx;other.vy+=v*ny;
-          collisionSound();
-        }
-      });
-    }
-    drawBall(b);
-  });
-  if(effectiveMode==="elimination"&&alive.length>1&&Math.floor(now/3500)!==Math.floor((now-16)/3500)){
-    const victim=alive[Math.floor(Math.random()*alive.length)];
-    victim.alive=false;
-    beep(160+Math.random()*220,.1,"triangle");
-  }
-  drawStory(now);
-  requestAnimationFrame(update);
-}
-
-function collisionSound(){
-  const now=Date.now();
-  if(now-lastSound>130){
-    lastSound=now;
-    beep(150+Math.random()*520,.05+Math.random()*.06,Math.random()>.5?"sine":"triangle");
-  }
-}
-
-function setRecordingMessage(message,isLive=false){
-  recordStatus.classList.toggle("live",isLive);
-  recordStatus.innerHTML=isLive?`<span class="status-dot"></span>${message}`:message;
-}
-
-function stopWakeLock(){
-  if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}
-}
-
-async function requestWakeLock(){
-  if(!("wakeLock" in navigator))return;
-  try{wakeLock=await navigator.wakeLock.request("screen")}
-  catch(error){console.info("Wake Lock no disponible:",error.message)}
-}
-
-function supportedMimeTypes(){
-  if(!window.MediaRecorder)return null;
-  const candidates=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
-  return candidates.filter(type=>MediaRecorder.isTypeSupported(type));
-}
-
-function countdownStart(){
-  let countDown=3;
-  recordButton.disabled=true;
-  stopRecordButton.disabled=false;
-  setRecordingMessage(`La grabación empieza en ${countDown}…`);
-  recordCountdownTimer=window.setInterval(()=>{
-    countDown--;
-    if(countDown>0){
-      setRecordingMessage(`La grabación empieza en ${countDown}…`);
-      return;
-    }
-    clearInterval(recordCountdownTimer);
-    recordCountdownTimer=0;
-    startRecording();
-  },1000);
-}
-
+function hit(b,ts){if(ts-lastBeep>95){lastBeep=ts;if(mode==="music")tone(220+Math.random()*660,.09,"sine");else tone(180+Math.random()*420,.045,"triangle")}}
+function regenerate(){makeBalls();lastFrame=0}
+function setStatus(s){$("recordStatus").textContent=s}
+function cleanup(){clearInterval(recordTick);recordTick=0;if(wake){wake.release().catch(()=>{});wake=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("record").disabled=false;$("stop").disabled=true}
+function stopRecording(){if(recorder&&recorder.state!=="inactive"){ $("stop").disabled=true;setStatus("Finalizando video…");recorder.stop()}}
 async function startRecording(){
-  try{
-    const captureDuration=Number(durationSelect.value);
-    challengeDuration=captureDuration;
-    challengeStarted=performance.now();
-    const mimeTypes=supportedMimeTypes();
-    if(mimeTypes===null)throw new Error("Este navegador no admite MediaRecorder.");
-    if(!mimeTypes.length)throw new Error("El navegador no ofrece un formato de grabación compatible.");
-    const audioContextInstance=audioContext();
-    if(audioContextInstance.state==="suspended")await audioContextInstance.resume();
-    if(!mediaAudio)mediaAudio=audioContextInstance.createMediaStreamDestination();
-    const videoStream=canvas.captureStream(30);
-    const tracks=[...videoStream.getVideoTracks(),...mediaAudio.stream.getAudioTracks()];
-    recordingStream=new MediaStream(tracks);
-    recordingChunks=[];
-    let mimeType="";
-    for(const candidate of mimeTypes){
-      try{
-        recorder=new MediaRecorder(recordingStream,{mimeType:candidate});
-        mimeType=candidate;
-        break;
-      }catch(error){
-        console.info(`No se pudo inicializar ${candidate}:`,error.message);
-      }
-    }
-    if(!recorder)throw new Error("No se pudo inicializar ningún formato de grabación compatible.");
-    const format=mimeType.toLowerCase().includes("mp4")?"MP4":"WebM";
-    recorder.ondataavailable=event=>{if(event.data&&event.data.size)recordingChunks.push(event.data)};
-    recorder.onerror=event=>{
-      setRecordingMessage(`Error de grabación: ${event.error?.message||"fallo del navegador"}`);
-      finishRecordingUi();
-    };
-    recorder.onstop=()=>{
-      const blob=new Blob(recordingChunks,{type:recorder.mimeType||mimeType});
-      if(blob.size){
-        const url=URL.createObjectURL(blob);
-        const link=document.createElement("a");
-        link.href=url;
-        link.download=`bouncing-bot-short-${Date.now()}.${format.toLowerCase()}`;
-        link.textContent=`Descargar Short (${format})`;
-        link.style.display="inline-block";
-        link.style.marginTop="6px";
-        link.onclick=()=>window.setTimeout(()=>URL.revokeObjectURL(url),60000);
-        setRecordingMessage(`Grabación lista · formato ${format}. ${link.outerHTML}`);
-      }else setRecordingMessage(`La grabación terminó, pero el navegador entregó un archivo vacío (${format}).`);
-      finishRecordingUi();
-    };
-    recorder.start(500);
-    await requestWakeLock();
-    recordButton.disabled=true;
-    stopRecordButton.disabled=false;
-    const started=Date.now();
-    setRecordingMessage(`<span class="status-dot"></span>REC · ${format} · 00:${String(captureDuration).padStart(2,"0")}`,true);
-    recordTimer=window.setInterval(()=>{
-      if(!recorder||recorder.state!=="recording")return;
-      const remaining=Math.max(0,captureDuration-Math.floor((Date.now()-started)/1000));
-      setRecordingMessage(`<span class="status-dot"></span>REC · ${format} · ${String(Math.floor(remaining/60)).padStart(2,"0")}:${String(remaining%60).padStart(2,"0")}`,true);
-      if(remaining<=0)stopRecording();
-    },250);
-  }catch(error){
-    stopWakeLock();
-    if(recordingStream)recordingStream.getTracks().forEach(track=>track.stop());
-    recordingStream=null;
-    recordButton.disabled=false;
-    stopRecordButton.disabled=true;
-    setRecordingMessage(`No se pudo iniciar la grabación: ${error.message} Comprueba que la página se sirve desde HTTPS o localhost y que el navegador admite captura de canvas.`);
-  }
+ try{
+  initAudio();await audio.resume();
+  if(!canvas.captureStream||!window.MediaRecorder)throw new Error("Este navegador no admite la grabación de canvas.");
+  recordLimit=+$("duration").value;chunks=[];
+  const candidates=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp8,opus","video/webm"];
+  const mime=candidates.find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw new Error("No hay formato de video compatible.");
+  const video=canvas.captureStream(30);const tracks=[...video.getVideoTracks(),...audioOut.stream.getAudioTracks()];stream=new MediaStream(tracks);
+  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  recorder.onerror=e=>{cleanup();setStatus("Error de grabación: "+(e.error?.message||"desconocido"))};
+  recorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:recorder.mimeType||mime});
+   if(!blob.size){cleanup();setStatus("El navegador produjo un archivo vacío. Intenta de nuevo.");return}
+   const url=URL.createObjectURL(blob),a=document.createElement("a"),ext=mime.includes("mp4")?"mp4":"webm";
+   a.href=url;a.download=`bouncing-bot-${mode}-${Date.now()}.${ext}`;a.textContent=`Descargar Short (${ext.toUpperCase()})`;a.style.display="inline-block";a.style.marginTop="8px";$("recordStatus").replaceChildren(document.createTextNode("Video listo · "),a);
+   setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);cleanup();
+  };
+  recorder.start();recordStart=performance.now();$("record").disabled=true;$("stop").disabled=false;
+  if("wakeLock" in navigator){try{wake=await navigator.wakeLock.request("screen")}catch(e){}}
+  recordTick=setInterval(()=>{let elapsed=(performance.now()-recordStart)/1000,left=Math.max(0,recordLimit-elapsed);setStatus(`REC · ${left.toFixed(1)} segundos restantes. No cambies de aplicación.`);if(elapsed>=recordLimit)stopRecording()},100);
+ }catch(e){cleanup();setStatus("No se pudo grabar: "+e.message)}
 }
-
-function finishRecordingUi(){
-  clearInterval(recordTimer);
-  recordTimer=0;
-  stopWakeLock();
-  if(recordingStream)recordingStream.getTracks().forEach(track=>track.stop());
-  recordingStream=null;
-  recorder=null;
-  recordButton.disabled=false;
-  stopRecordButton.disabled=true;
-}
-
-function stopRecording(){
-  if(recordCountdownTimer){
-    clearInterval(recordCountdownTimer);
-    recordCountdownTimer=0;
-    recordButton.disabled=false;
-    stopRecordButton.disabled=true;
-    setRecordingMessage("Cuenta atrás cancelada.");
-    return;
-  }
-  if(recorder&&recorder.state!=="inactive"){
-    stopRecordButton.disabled=true;
-    setRecordingMessage("Finalizando y preparando el archivo…");
-    recorder.stop();
-  }
-}
-
-document.getElementById("generate").addEventListener("click",()=>{
-  createBalls();
-  beep(430+Math.random()*220,.15,"triangle");
-});
-document.getElementById("soundTest").addEventListener("click",()=>{
-  beep(440,.12,"sine");
-  setTimeout(()=>beep(660,.12,"sine"),150);
-  setTimeout(()=>beep(880,.18,"triangle"),300);
-});
-recordButton.addEventListener("click",()=>{
-  try{
-    audioContext();
-    if(!canvas.captureStream)throw new Error("canvas.captureStream() no está disponible en este navegador.");
-    if(!window.MediaRecorder)throw new Error("MediaRecorder no está disponible en este navegador.");
-    countdownStart();
-  }catch(error){
-    setRecordingMessage(`No se pudo preparar la grabación: ${error.message}`);
-  }
-});
-stopRecordButton.addEventListener("click",stopRecording);
-document.addEventListener("visibilitychange",()=>{
-  if(document.hidden&&recorder&&recorder.state==="recording"){
-    setRecordingMessage("La pestaña quedó en segundo plano; el navegador puede pausar o interrumpir la grabación.",true);
-  }
-});
-createBalls();
-update();
+$("generate").addEventListener("click",regenerate);
+$("mode").addEventListener("change",regenerate);
+$("soundTest").addEventListener("click",()=>{initAudio();tone(440,.12);setTimeout(()=>tone(660,.12),160);setTimeout(()=>tone(880,.16,"triangle"),320)});
+$("record").addEventListener("click",async()=>{initAudio();setStatus("Preparando grabación…");await startRecording()});
+$("stop").addEventListener("click",stopRecording);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&recorder&&recorder.state==="recording")setStatus("Atención: Safari puede pausar la captura si sales de esta página.")});
+makeBalls();raf=requestAnimationFrame(step);
 </script>
-</body>
-</html>
+</body></html>
