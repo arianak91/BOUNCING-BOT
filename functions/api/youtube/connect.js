@@ -25,10 +25,10 @@ export async function onRequestGet({ env }) {
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: "https://www.googleapis.com/auth/youtube.upload",n
+      scope: "https://www.googleapis.com/auth/youtube.upload",
       access_type: "offline",
       prompt: "consent",
-      state
+      state: state
     });
 
     return Response.redirect(
@@ -36,6 +36,7 @@ export async function onRequestGet({ env }) {
       params.toString(),
       302
     );
+
   } catch (error) {
     return new Response(
       "No se pudo iniciar la conexión con YouTube.",
